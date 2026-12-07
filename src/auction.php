@@ -2,46 +2,41 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/settings.php';
+require_once __DIR__ . '/../config/logger.php';
 
+/**
+ * Домен аукциона: закрытие истёкших лотов, сделки, ссылки на чат.
+ * (Раньше этот файл лежал в config/, хотя бизнес-логика к конфигам отношения не имеет.)
+ */
+
+/**
+ * Таблица deals создаётся миграцией sql/schema.sql — приложению больше не нужны
+ * привилегии DDL. Функция оставлена для совместимости со старыми вызовами.
+ */
 function ensureDealsTable(PDO $pdo): void
 {
-    $pdo->exec("
-        CREATE TABLE IF NOT EXISTS deals (
-            id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            lot_id INT UNSIGNED NOT NULL UNIQUE,
-            seller_id INT UNSIGNED NOT NULL,
-            buyer_id INT UNSIGNED NOT NULL,
-            final_price DECIMAL(10,2) NOT NULL,
-            platform_fee DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-            seller_payout DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-            status ENUM('pending_meetup', 'completed') NOT NULL DEFAULT 'pending_meetup',
-            seller_confirmed TINYINT(1) NOT NULL DEFAULT 0,
-            buyer_confirmed TINYINT(1) NOT NULL DEFAULT 0,
-            completed_at DATETIME NULL,
-            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            INDEX idx_deals_seller (seller_id),
-            INDEX idx_deals_buyer (buyer_id)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    ");
+    // Намеренно пусто: схема БД управляется только через sql/schema.sql / миграции.
 }
 
 function getDealForLot(int $lotId): ?array
 {
-    $pdo = getDb();
-    ensureDealsTable($pdo);
-
-    $stmt = $pdo->prepare('SELECT * FROM deals WHERE lot_id = :lot_id LIMIT 1');
+    $stmt = getDb()->prepare('SELECT * FROM deals WHERE lot_id = :lot_id LIMIT 1');
     $stmt->execute(['lot_id' => $lotId]);
     $deal = $stmt->fetch();
 
     return $deal ?: null;
 }
 
-function confirmDealHandover(int $lotId, int $userId, float $commissionRate = 0.05): string
+/**
+ * Подтверждение передачи вещи продавцом или покупателем.
+ * Комиссия берётся из настроек и фиксируется в сделке один раз.
+ */
+function confirmDealHandover(int $lotId, int $userId): string
 {
     $pdo = getDb();
-    ensureDealsTable($pdo);
+    $commissionRate = (float) settings()['platform_commission_rate'];
 
     $pdo->beginTransaction();
 
@@ -75,13 +70,13 @@ function confirmDealHandover(int $lotId, int $userId, float $commissionRate = 0.
             $fee = round($finalPrice * $commissionRate, 2);
             $payout = round($finalPrice - $fee, 2);
 
-            $ins = $pdo->prepare('
+            $ins = $pdo->prepare("
                 INSERT INTO deals (
                     lot_id, seller_id, buyer_id, final_price, platform_fee, seller_payout, status
                 ) VALUES (
-                    :lot_id, :seller_id, :buyer_id, :final_price, :platform_fee, :seller_payout, "pending_meetup"
+                    :lot_id, :seller_id, :buyer_id, :final_price, :platform_fee, :seller_payout, 'pending_meetup'
                 )
-            ');
+            ");
             $ins->execute([
                 'lot_id'        => $lotId,
                 'seller_id'     => $sellerId,
@@ -139,17 +134,23 @@ function confirmDealHandover(int $lotId, int $userId, float $commissionRate = 0.
     }
 }
 
-function closeExpiredLots(float $commissionRate = 0.05): int
+/**
+ * Закрывает лоты с истёкшим таймером: finished (есть победитель) или expired.
+ * Вызывается из scripts/cron_close_lots.php (cron), а НЕ из веб-страниц.
+ */
+function closeExpiredLots(int $limit = 50): int
 {
     $pdo = getDb();
-    ensureDealsTable($pdo);
+    $commissionRate = (float) settings()['platform_commission_rate'];
 
-    $stmt = $pdo->query("
+    $stmt = $pdo->prepare('
         SELECT id
         FROM lots
-        WHERE status = 'active' AND ends_at <= NOW()
-        LIMIT 50
-    ");
+        WHERE status = \'active\' AND ends_at <= NOW()
+        LIMIT :limit
+    ');
+    $stmt->bindValue('limit', $limit, PDO::PARAM_INT);
+    $stmt->execute();
     $expiredIds = $stmt->fetchAll(PDO::FETCH_COLUMN);
 
     if (empty($expiredIds)) {
@@ -184,13 +185,13 @@ function closeExpiredLots(float $commissionRate = 0.05): int
                 $fee = round($finalPrice * $commissionRate, 2);
                 $sellerPayout = round($finalPrice - $fee, 2);
 
-                $insDeal = $pdo->prepare('
+                $insDeal = $pdo->prepare("
                     INSERT IGNORE INTO deals (
                         lot_id, seller_id, buyer_id, final_price, platform_fee, seller_payout, status
                     ) VALUES (
-                        :lot_id, :seller_id, :buyer_id, :final_price, :platform_fee, :seller_payout, "pending_meetup"
+                        :lot_id, :seller_id, :buyer_id, :final_price, :platform_fee, :seller_payout, 'pending_meetup'
                     )
-                ');
+                ");
                 $insDeal->execute([
                     'lot_id'        => $lot['id'],
                     'seller_id'     => $lot['seller_id'],
@@ -210,6 +211,7 @@ function closeExpiredLots(float $commissionRate = 0.05): int
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
+            appLog('closeExpiredLots failed for lot ' . $lotId . ': ' . $e->getMessage(), 'error');
         }
     }
 
@@ -221,8 +223,8 @@ function buildWhatsappUrl(?string $phone, string $lotTitle): ?string
     if (!$phone) {
         return null;
     }
-    $digits = preg_replace('/\D+/', '', $phone);
-    if ($digits === '') {
+    $digits = preg_replace('/\D+/', '', (string) $phone);
+    if ($digits === '' || $digits === null) {
         return null;
     }
     if (str_starts_with($digits, '0') && strlen($digits) === 10) {

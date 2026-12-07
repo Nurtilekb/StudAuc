@@ -3,8 +3,15 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/csrf.php';
 
 if (session_status() === PHP_SESSION_NONE) {
+    session_set_cookie_params([
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure'   => !empty($_SERVER['HTTPS']),
+        'path'     => '/',
+    ]);
     session_start();
 }
 
@@ -26,6 +33,24 @@ function currentUser(): ?array
     return $user;
 }
 
+/** Отдельная сессия после входа/выхода — защита от session fixation. */
+function loginSession(int $userId): void
+{
+    session_regenerate_id(true);
+    $_SESSION['user_id'] = $userId;
+    unset($_SESSION['csrf_tokens']);
+}
+
+function logoutSession(): void
+{
+    $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $p = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+    }
+    session_destroy();
+}
+
 function requireLogin(): array
 {
     $user = currentUser();
@@ -44,4 +69,14 @@ function requireCompletedProfile(): array
         exit;
     }
     return $user;
+}
+
+/**
+ * Студенческая верификация НЕ присваивается автоматически за заполнение анкеты.
+ * Значение меняется только вручную администратором (или будущим модулем
+ * проверки студенческой почты / документа). Профиль это только заявка.
+ */
+function isUserVerified(array $user): bool
+{
+    return (int) ($user['is_verified'] ?? 0) === 1;
 }
