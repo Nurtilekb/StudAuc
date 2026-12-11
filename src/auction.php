@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../config/settings.php';
 require_once __DIR__ . '/../config/logger.php';
+require_once __DIR__ . '/notifications.php';
 
 /**
  * Домен аукциона: закрытие истёкших лотов, сделки, ссылки на чат.
@@ -51,14 +52,14 @@ function confirmDealHandover(int $lotId, int $userId): string
         $lot = $lotStmt->fetch();
 
         if (!$lot || $lot['status'] !== 'finished' || $lot['winner_id'] === null) {
-            throw new RuntimeException('Сделка ещё не сформирована или лот не завершён.');
+            throw new RuntimeException(t('Сделка ещё не сформирована или лот не завершён.'));
         }
 
         $sellerId = (int) $lot['seller_id'];
         $buyerId = (int) $lot['winner_id'];
 
         if ($userId !== $sellerId && $userId !== $buyerId) {
-            throw new RuntimeException('Подтвердить передачу вещи могут только продавец или победитель.');
+            throw new RuntimeException(t('Подтвердить передачу вещи могут только продавец или победитель.'));
         }
 
         $dealStmt = $pdo->prepare('SELECT * FROM deals WHERE lot_id = :lot_id FOR UPDATE');
@@ -123,9 +124,9 @@ function confirmDealHandover(int $lotId, int $userId): string
         $pdo->commit();
 
         if ($isCompleted) {
-            return 'Сделка завершена! Оба участника подтвердили передачу вещи.';
+            return t('Сделка завершена! Оба участника подтвердили передачу вещи.');
         }
-        return 'Твоё подтверждение сохранено. Ожидаем подтверждение второй стороны.';
+        return t('Твоё подтверждение сохранено. Ожидаем подтверждение второй стороны.');
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
@@ -136,7 +137,7 @@ function confirmDealHandover(int $lotId, int $userId): string
 
 /**
  * Закрывает лоты с истёкшим таймером: finished (есть победитель) или expired.
- * Вызывается из scripts/cron_close_lots.php (cron), а НЕ из веб-страниц.
+ * Вызывается из cron и при посещении страниц лота/кабинета.
  */
 function closeExpiredLots(int $limit = 50): int
 {
@@ -200,6 +201,8 @@ function closeExpiredLots(int $limit = 50): int
                     'platform_fee'  => $fee,
                     'seller_payout' => $sellerPayout,
                 ]);
+                addAuctionNotification($pdo, (int) $lot['winner_id'], (int) $lot['id'], 'auction_won', $finalPrice);
+                addAuctionNotification($pdo, (int) $lot['seller_id'], (int) $lot['id'], 'auction_sold', $finalPrice);
             } else {
                 $pdo->prepare("UPDATE lots SET status = 'expired' WHERE id = :id")
                     ->execute(['id' => $lot['id']]);
@@ -230,7 +233,7 @@ function buildWhatsappUrl(?string $phone, string $lotTitle): ?string
     if (str_starts_with($digits, '0') && strlen($digits) === 10) {
         $digits = '996' . substr($digits, 1);
     }
-    $text = rawurlencode("Привет! По поводу лота «{$lotTitle}» на Студенческом аукционе.");
+    $text = rawurlencode(t('Привет! По поводу лота «%s» на Студенческом аукционе.', $lotTitle));
     return "https://wa.me/{$digits}?text={$text}";
 }
 

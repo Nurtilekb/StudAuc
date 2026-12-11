@@ -44,6 +44,13 @@ function settings(): array
         // в deals.platform_fee и нигде больше не пересчитывается.
         'platform_commission_rate' => (float) env('PLATFORM_COMMISSION_RATE', '0.05'),
 
+        // --- Публичная информация о проекте ---
+        'project_creators' => env('PROJECT_CREATORS', 'Команда StudAUC'),
+        'support_phone'    => env('SUPPORT_PHONE', '+996509009900'),
+        'support_email'    => env('SUPPORT_EMAIL', 'abdlhtv06@gmail.com'),
+        // Публичный адрес приложения, включая путь установки, для превью-ссылок на лоты.
+        'app_url'          => env('APP_URL', ''),
+
         // --- Правила аукциона ---
         'min_start_price'      => 10.0,
         'min_bid_step'         => 10.0,

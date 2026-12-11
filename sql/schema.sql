@@ -10,17 +10,23 @@ CREATE TABLE users (
     full_name VARCHAR(120) NOT NULL,
     email VARCHAR(190) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
+    role ENUM('client', 'admin') NOT NULL DEFAULT 'client',
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
     avatar_url VARCHAR(255) NULL,
     university VARCHAR(100) NOT NULL DEFAULT '',
     campus_zone VARCHAR(80) NOT NULL DEFAULT '',
     phone VARCHAR(20) NULL UNIQUE,
     verify_note VARCHAR(160) NULL,
     is_verified TINYINT(1) NOT NULL DEFAULT 0,
+    verification_status ENUM('not_submitted', 'pending', 'approved', 'rejected') NOT NULL DEFAULT 'not_submitted',
+    student_card_path VARCHAR(64) NULL,
+    student_verification_note VARCHAR(255) NULL,
     email_verified TINYINT(1) NOT NULL DEFAULT 0,
     verify_code CHAR(6) NULL,
     profile_completed TINYINT(1) NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    INDEX idx_users_email (email)
+    INDEX idx_users_email (email),
+    INDEX idx_users_verification_status (verification_status, is_verified, created_at)
 ) ENGINE=InnoDB;
 
 -- Лоты. expired = время вышло, ставок не было; finished = есть победитель
@@ -30,6 +36,7 @@ CREATE TABLE lots (
     title VARCHAR(150) NOT NULL,
     description TEXT NOT NULL,
     campus_zone VARCHAR(80) NOT NULL,
+    category VARCHAR(50) NOT NULL DEFAULT 'other',
     start_price DECIMAL(10, 2) NOT NULL,
     min_step DECIMAL(10, 2) NOT NULL DEFAULT 50.00,
     current_price DECIMAL(10, 2) NOT NULL,
@@ -42,7 +49,44 @@ CREATE TABLE lots (
     CONSTRAINT fk_lots_seller FOREIGN KEY (seller_id) REFERENCES users(id),
     CONSTRAINT fk_lots_winner FOREIGN KEY (winner_id) REFERENCES users(id),
     INDEX idx_lots_status_ends (status, ends_at),
-    INDEX idx_lots_seller (seller_id)
+    INDEX idx_lots_seller (seller_id),
+    INDEX idx_lots_category (category)
+) ENGINE=InnoDB;
+
+CREATE TABLE favorites (
+    user_id INT UNSIGNED NOT NULL,
+    lot_id INT UNSIGNED NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, lot_id),
+    CONSTRAINT fk_favorites_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_favorites_lot FOREIGN KEY (lot_id) REFERENCES lots(id) ON DELETE CASCADE,
+    INDEX idx_favorites_lot (lot_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE notifications (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL,
+    lot_id INT UNSIGNED NOT NULL,
+    type ENUM('new_bid', 'outbid', 'auction_won', 'auction_sold') NOT NULL,
+    amount DECIMAL(10, 2) NULL,
+    read_at DATETIME NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_notifications_lot FOREIGN KEY (lot_id) REFERENCES lots(id) ON DELETE CASCADE,
+    INDEX idx_notifications_user_unread (user_id, read_at, created_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE advertisements (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(120) NOT NULL,
+    description TEXT NOT NULL,
+    image_path VARCHAR(255) NULL,
+    target_url VARCHAR(2048) NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_by INT UNSIGNED NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_advertisements_admin FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT,
+    INDEX idx_advertisements_active (is_active, created_at)
 ) ENGINE=InnoDB;
 
 -- Фотографии лота (обложка = первая по sort_order)
@@ -100,11 +144,11 @@ CREATE TABLE deals (
 -- (хеш пересоздай через: php -r "echo password_hash('password123', PASSWORD_DEFAULT);")
 INSERT INTO users (
     full_name, email, password_hash, university, campus_zone, phone,
-    is_verified, email_verified, profile_completed
+    is_verified, verification_status, email_verified, profile_completed
 ) VALUES
-('Азамат', 'azamat@example.kg', '$2y$10$3iRUFyAXE3cvwI3Mt8hMtOr3YJtTG30ECmSdwFup5uZl9NiHsX8/i', 'КГТУ', 'Политех', '+996700111222', 1, 1, 1),
-('Айдана', 'aidana@example.kg', '$2y$10$3iRUFyAXE3cvwI3Mt8hMtOr3YJtTG30ECmSdwFup5uZl9NiHsX8/i', 'КНУ', 'Центр', '+996555333444', 1, 1, 1),
-('Бекзат', 'bekzat@example.kg', '$2y$10$3iRUFyAXE3cvwI3Mt8hMtOr3YJtTG30ECmSdwFup5uZl9NiHsX8/i', 'КРСУ', 'Джал', '+996777555666', 0, 1, 1);
+('Азамат', 'azamat@example.kg', '$2y$10$3iRUFyAXE3cvwI3Mt8hMtOr3YJtTG30ECmSdwFup5uZl9NiHsX8/i', 'КГТУ', 'Политех', '+996700111222', 1, 'approved', 1, 1),
+('Айдана', 'aidana@example.kg', '$2y$10$3iRUFyAXE3cvwI3Mt8hMtOr3YJtTG30ECmSdwFup5uZl9NiHsX8/i', 'КНУ', 'Центр', '+996555333444', 1, 'approved', 1, 1),
+('Бекзат', 'bekzat@example.kg', '$2y$10$3iRUFyAXE3cvwI3Mt8hMtOr3YJtTG30ECmSdwFup5uZl9NiHsX8/i', 'КРСУ', 'Джал', '+996777555666', 0, 'not_submitted', 1, 1);
 
 -- Тестовый лот на 24 часа от текущего момента
 INSERT INTO lots (

@@ -18,6 +18,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $title = trim($_POST['title'] ?? '');
     $description = trim($_POST['description'] ?? '');
     $campusZone = trim($_POST['campus_zone'] ?? ($authUser['campus_zone'] ?: 'Политех'));
+    $category = trim($_POST['category'] ?? 'other');
+    $allowedCategories = ['electronics', 'books', 'furniture', 'clothing', 'sports', 'other'];
+    if (!in_array($category, $allowedCategories, true)) {
+        $category = 'other';
+    }
     $startPrice = (float) ($_POST['start_price'] ?? 50);
     $minStep = (float) ($_POST['min_step'] ?? 50);
     $durationHours = (int) ($_POST['duration_hours'] ?? 24);
@@ -55,10 +60,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $stmt = $pdo->prepare('
                 INSERT INTO lots (
-                    seller_id, title, description, campus_zone,
+                    seller_id, title, description, campus_zone, category,
                     start_price, min_step, current_price, status, starts_at, ends_at
                 ) VALUES (
-                    :seller_id, :title, :description, :campus_zone,
+                    :seller_id, :title, :description, :campus_zone, :category,
                     :start_price, :min_step, :current_price, "active", :starts_at, :ends_at
                 )
             ');
@@ -67,6 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'title'         => $title,
                 'description'   => $description,
                 'campus_zone'   => $campusZone,
+                'category'      => $category,
                 'start_price'   => $startPrice,
                 'min_step'      => $minStep,
                 'current_price' => $startPrice,
@@ -104,11 +110,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="<?= htmlspecialchars(currentLanguage(), ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Новый лот — Кампусный аукцион</title>
+    <title><?= htmlspecialchars(t('Новый лот — Кампусный аукцион'), ENT_QUOTES, 'UTF-8') ?></title>
     <link rel="stylesheet" href="assets.css">
     <style>
         .lot-form { display: flex; flex-direction: column; gap: 12px; max-width: 620px; }
@@ -125,20 +131,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </style>
 </head>
 <body>
-    <p><a href="index.php">← На главную</a></p>
-    <h1>Выставить лот на аукцион</h1>
+    <p><a href="index.php">← <?= htmlspecialchars(t('На главную'), ENT_QUOTES, 'UTF-8') ?></a></p>
+    <h1><?= htmlspecialchars(t('Выставить лот на аукцион'), ENT_QUOTES, 'UTF-8') ?></h1>
 
-    <?php if ($error): ?><div class="err"><?= htmlspecialchars($error) ?></div><?php endif; ?>
+    <?php if ($error): ?><div class="err"><?= htmlspecialchars(t($error), ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
 
     <form class="lot-form" method="POST" enctype="multipart/form-data">
-        <input type="text" name="title" placeholder="Название вещи (например: Беспроводные наушники)" value="<?= htmlspecialchars($_POST['title'] ?? '') ?>" required>
-        <textarea name="description" rows="3" placeholder="Состояние, комплект, где удобно встретиться в вузе" required><?= htmlspecialchars($_POST['description'] ?? '') ?></textarea>
-        <input type="text" name="campus_zone" value="<?= htmlspecialchars($_POST['campus_zone'] ?? ($authUser['campus_zone'] ?: 'Политех')) ?>" placeholder="Район / кампус" required>
+        <input type="text" name="title" placeholder="<?= htmlspecialchars(t('Название вещи (например: Беспроводные наушники)'), ENT_QUOTES, 'UTF-8') ?>" value="<?= htmlspecialchars($_POST['title'] ?? '') ?>" required>
+        <textarea name="description" rows="3" placeholder="<?= htmlspecialchars(t('Состояние, комплект, где удобно встретиться в вузе'), ENT_QUOTES, 'UTF-8') ?>" required><?= htmlspecialchars($_POST['description'] ?? '') ?></textarea>
+        <input type="text" name="campus_zone" value="<?= htmlspecialchars($_POST['campus_zone'] ?? ($authUser['campus_zone'] ?: 'Политех')) ?>" placeholder="<?= htmlspecialchars(t('Район / кампус'), ENT_QUOTES, 'UTF-8') ?>" required>
+        <select name="category" aria-label="<?= htmlspecialchars(t('Категория'), ENT_QUOTES, 'UTF-8') ?>">
+            <?php
+            $categories = [
+                'electronics' => t('Электроника'),
+                'books' => t('Книги'),
+                'furniture' => t('Мебель'),
+                'clothing' => t('Одежда'),
+                'sports' => t('Спорт'),
+                'other' => t('Другое'),
+            ];
+            $selectedCategory = $_POST['category'] ?? 'other';
+            foreach ($categories as $categoryValue => $categoryLabel):
+            ?>
+                <option value="<?= htmlspecialchars($categoryValue) ?>" <?= $selectedCategory === $categoryValue ? 'selected' : '' ?>>
+                    <?= htmlspecialchars($categoryLabel) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
 
         <div class="duration-box">
-            <strong>Длительность аукциона (в часах):</strong>
+            <strong><?= htmlspecialchars(t('Длительность аукциона (в часах):'), ENT_QUOTES, 'UTF-8') ?></strong>
             <div class="presets">
-                <?php foreach ([1 => '1ч', 3 => '3ч', 6 => '6ч', 12 => '12ч', 24 => '24ч', 48 => '2 дня', 72 => '3 дня'] as $hrs => $label): ?>
+                <?php foreach ([1 => t('1ч'), 3 => t('3ч'), 6 => t('6ч'), 12 => t('12ч'), 24 => t('24ч'), 48 => t('2 дня'), 72 => t('3 дня')] as $hrs => $label): ?>
                     <button
                         type="button"
                         class="preset-btn <?= $selectedHours === $hrs ? 'active' : '' ?>"
@@ -150,19 +174,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
 
         <label class="file-box">
-            <strong>Фотографии товара (выбери от 1 до 5 фото через Ctrl/Cmd):</strong><br><br>
+            <strong><?= htmlspecialchars(t('Фотографии товара (выбери от 1 до 5 фото через Ctrl/Cmd):'), ENT_QUOTES, 'UTF-8') ?></strong><br><br>
             <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple required>
         </label>
 
         <div class="price-grid">
             <div class="price-card">
-                <label for="startPriceInput"><strong>Стартовая цена (сом)</strong></label>
+                <label for="startPriceInput"><strong><?= htmlspecialchars(t('Стартовая цена (сом)'), ENT_QUOTES, 'UTF-8') ?></strong></label>
                 <input id="startPriceInput" type="number" name="start_price" value="<?= htmlspecialchars($_POST['start_price'] ?? '100') ?>" min="10" step="10" required>
-                <span class="field-hint">Начальная сумма, с которой стартуют ставки (от 10 сом).</span>
+                <span class="field-hint"><?= htmlspecialchars(t('Начальная сумма, с которой стартуют ставки (от 10 сом).'), ENT_QUOTES, 'UTF-8') ?></span>
             </div>
 
             <div class="price-card">
-                <label for="minStepInput"><strong>Шаг ставки (сом)</strong></label>
+                <label for="minStepInput"><strong><?= htmlspecialchars(t('Шаг ставки (сом)'), ENT_QUOTES, 'UTF-8') ?></strong></label>
                 <input id="minStepInput" type="number" name="min_step" value="<?= $selectedStep ?>" min="10" step="10" required>
                 <div class="presets" style="margin:4px 0 2px; gap:6px;">
                     <?php foreach ([20, 50, 100, 200] as $stepVal): ?>
@@ -170,14 +194,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             type="button"
                             class="preset-btn <?= $selectedStep === $stepVal ? 'active' : '' ?>"
                             onclick="setStep(<?= $stepVal ?>, this)"
-                        >+<?= $stepVal ?> сом</button>
+                            >+<?= $stepVal ?> <?= htmlspecialchars(t('сом'), ENT_QUOTES, 'UTF-8') ?></button>
                     <?php endforeach; ?>
                 </div>
-                <span class="field-hint">На сколько минимум нужно поднять цену следующей ставкой.</span>
+                    <span class="field-hint"><?= htmlspecialchars(t('На сколько минимум нужно поднять цену следующей ставкой.'), ENT_QUOTES, 'UTF-8') ?></span>
             </div>
         </div>
 
-        <button type="submit">Запустить аукцион</button>
+        <button type="submit"><?= htmlspecialchars(t('Запустить аукцион'), ENT_QUOTES, 'UTF-8') ?></button>
     </form>
 
     <script>
@@ -203,5 +227,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     </script>
+    <?php require __DIR__ . '/../src/views/footer.php'; ?>
 </body>
 </html>

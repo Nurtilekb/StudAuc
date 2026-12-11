@@ -15,6 +15,9 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+require_once __DIR__ . '/../src/i18n.php';
+setRequestLanguage();
+
 function currentUser(): ?array
 {
     if (empty($_SESSION['user_id'])) {
@@ -25,8 +28,8 @@ function currentUser(): ?array
     $stmt->execute(['id' => (int) $_SESSION['user_id']]);
     $user = $stmt->fetch();
 
-    if (!$user) {
-        unset($_SESSION['user_id']);
+    if (!$user || (int) ($user['is_active'] ?? 1) !== 1) {
+        unset($_SESSION['user_id'], $_SESSION['csrf_tokens']);
         return null;
     }
 
@@ -61,9 +64,38 @@ function requireLogin(): array
     return $user;
 }
 
-function requireCompletedProfile(): array
+function requireClient(): array
 {
     $user = requireLogin();
+
+    if (($user['role'] ?? 'client') !== 'client') {
+        http_response_code(403);
+        exit(t('Администраторский аккаунт не может участвовать в торгах.'));
+    }
+
+    if (!isUserVerified($user)) {
+        header('Location: student_verification.php?required=1');
+        exit;
+    }
+
+    return $user;
+}
+
+function requireAdmin(): array
+{
+    $user = requireLogin();
+
+    if (($user['role'] ?? 'client') !== 'admin') {
+        http_response_code(403);
+        exit(t('Доступ разрешён только администраторам.'));
+    }
+
+    return $user;
+}
+
+function requireCompletedProfile(): array
+{
+    $user = requireClient();
     if ((int) $user['profile_completed'] !== 1 || (int) $user['email_verified'] !== 1) {
         header('Location: profile.php?need_complete=1');
         exit;
@@ -71,11 +103,6 @@ function requireCompletedProfile(): array
     return $user;
 }
 
-/**
- * Студенческая верификация НЕ присваивается автоматически за заполнение анкеты.
- * Значение меняется только вручную администратором (или будущим модулем
- * проверки студенческой почты / документа). Профиль это только заявка.
- */
 function isUserVerified(array $user): bool
 {
     return (int) ($user['is_verified'] ?? 0) === 1;

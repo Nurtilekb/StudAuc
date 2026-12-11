@@ -87,6 +87,7 @@ function csrfRequire(): void
 
     if (!csrfValidate(is_string($token) ? $token : null)) {
         http_response_code(419);
-        exit('Сессия формы истекла или запрос подделан. Обнови страницу и попробуй снова.');
+        $message = 'Сессия формы истекла или запрос подделан. Обнови страницу и попробуй снова.';
+        exit(function_exists('t') ? t($message) : $message);
     }
 }

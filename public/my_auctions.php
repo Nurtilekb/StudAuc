@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/auth.php';
-require_once __DIR__ . '/../config/auction.php';
+require_once __DIR__ . '/../src/auction.php';
 
-$user = requireLogin();
+$user = requireClient();
 $userId = (int) $user['id'];
 $pdo = getDb();
 
@@ -106,11 +106,11 @@ $myLotsStmt->execute(['uid' => $userId]);
 $myLots = $myLotsStmt->fetchAll();
 ?>
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="<?= htmlspecialchars(currentLanguage(), ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Мои лоты и ставки — Кампусный аукцион</title>
+    <title><?= htmlspecialchars(t('Мои лоты и ставки — Кампусный аукцион'), ENT_QUOTES, 'UTF-8') ?></title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -245,25 +245,25 @@ $myLots = $myLotsStmt->fetchAll();
 </head>
 <body>
     <div class="top-bar">
-        <h1>Мои лоты и ставки</h1>
+        <h1><?= htmlspecialchars(t('Мои лоты и ставки'), ENT_QUOTES, 'UTF-8') ?></h1>
         <div class="nav-links">
-            <a class="btn btn-sec" href="index.php">← Каталог</a>
-            <a class="btn btn-sec" href="profile.php">Профиль</a>
-            <a class="btn" href="create_lot.php">+ Выставить лот</a>
+            <a class="btn btn-sec" href="index.php"><?= htmlspecialchars(t('← Каталог'), ENT_QUOTES, 'UTF-8') ?></a>
+            <a class="btn btn-sec" href="profile.php"><?= htmlspecialchars(t('Профиль'), ENT_QUOTES, 'UTF-8') ?></a>
+            <a class="btn" href="create_lot.php"><?= htmlspecialchars(t('+ Выставить лот'), ENT_QUOTES, 'UTF-8') ?></a>
         </div>
     </div>
 
-    <?php if ($dealMessage): ?><div class="ok"><?= htmlspecialchars($dealMessage) ?></div><?php endif; ?>
-    <?php if ($dealError): ?><div class="err"><?= htmlspecialchars($dealError) ?></div><?php endif; ?>
+    <?php if ($dealMessage): ?><div class="ok"><?= htmlspecialchars(t($dealMessage), ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
+    <?php if ($dealError): ?><div class="err"><?= htmlspecialchars(t($dealError), ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
 
     <!-- 1. ЗАВЕРШЁННЫЕ СДЕЛКИ И КОНТАКТЫ -->
     <h2 class="section-title">
-        Завершённые сделки и контакты
+        <?= htmlspecialchars(t('Завершённые сделки и контакты'), ENT_QUOTES, 'UTF-8') ?>
         <span class="count-pill"><?= count($deals) ?></span>
     </h2>
 
     <?php if (empty($deals)): ?>
-        <div class="empty-box">Пока нет завершённых сделок. Как только таймер выигранного или проданного лота закончится, здесь появятся контакты и кнопки перехода в чат.</div>
+        <div class="empty-box"><?= htmlspecialchars(t('Пока нет завершённых сделок. Как только таймер выигранного или проданного лота закончится, здесь появятся контакты и кнопки перехода в чат.'), ENT_QUOTES, 'UTF-8') ?></div>
     <?php else: ?>
         <?php foreach ($deals as $deal): ?>
             <?php
@@ -297,40 +297,40 @@ $myLots = $myLotsStmt->fetchAll();
                     <?php if (!empty($deal['cover_image'])): ?>
                         <img src="<?= htmlspecialchars($deal['cover_image']) ?>" alt="">
                     <?php else: ?>
-                        <span>Без фото</span>
+                        <span><?= htmlspecialchars(t('Без фото'), ENT_QUOTES, 'UTF-8') ?></span>
                     <?php endif; ?>
                 </div>
                 <div class="body">
                     <div style="margin-bottom:6px; display:flex; gap:8px; flex-wrap:wrap;">
-                        <span class="badge badge-role"><?= $isSeller ? 'Ты продал лот' : 'Ты выиграл лот' ?></span>
+                        <span class="badge badge-role"><?= htmlspecialchars(t($isSeller ? 'Ты продал лот' : 'Ты выиграл лот'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="badge <?= $isDealDone ? 'badge-lead' : 'badge-muted' ?>">
-                            <?= $isDealDone ? 'Сделка завершена' : 'Ожидает передачи вещи' ?>
+                            <?= htmlspecialchars(t($isDealDone ? 'Сделка завершена' : 'Ожидает передачи вещи'), ENT_QUOTES, 'UTF-8') ?>
                         </span>
                     </div>
                     <h3><a href="lot.php?id=<?= (int) $deal['id'] ?>" style="color:#0f172a; text-decoration:none;"><?= htmlspecialchars($deal['title']) ?></a></h3>
                     <div class="meta">
-                        Итоговая цена: <strong><?= number_format($finalPrice, 0, '.', ' ') ?> сом</strong>
+                        <?= htmlspecialchars(t('Итоговая цена:'), ENT_QUOTES, 'UTF-8') ?> <strong><?= number_format($finalPrice, 0, '.', ' ') ?> <?= htmlspecialchars(t('сом'), ENT_QUOTES, 'UTF-8') ?></strong>
                         <?php if ($isSeller): ?>
-                            · Комиссия платформы (5%): <strong><?= number_format($fee, 0, '.', ' ') ?> сом</strong>
+                            · <?= htmlspecialchars(t('Комиссия платформы (5%):'), ENT_QUOTES, 'UTF-8') ?> <strong><?= number_format($fee, 0, '.', ' ') ?> <?= htmlspecialchars(t('сом'), ENT_QUOTES, 'UTF-8') ?></strong>
                         <?php endif; ?>
-                        · Локация передачи: <strong><?= htmlspecialchars($deal['campus_zone']) ?></strong>
+                        · <?= htmlspecialchars(t('Локация передачи:'), ENT_QUOTES, 'UTF-8') ?> <strong><?= htmlspecialchars($deal['campus_zone']) ?></strong>
                     </div>
 
                     <div class="contact-box">
-                        <strong><?= $isSeller ? 'Контакты покупателя:' : 'Контакты продавца:' ?></strong><br>
-                        Имя: <strong><?= htmlspecialchars((string) $partnerData['name']) ?></strong>
-                        (<?= htmlspecialchars((string) ($partnerData['uni'] ?: 'ВУЗ не указан')) ?>, <?= htmlspecialchars((string) ($partnerData['zone'] ?: 'район не указан')) ?>)<br>
-                        Телефон: <strong><?= htmlspecialchars((string) ($partnerData['phone'] ?: 'не указан')) ?></strong>
+                        <strong><?= htmlspecialchars(t($isSeller ? 'Контакты покупателя:' : 'Контакты продавца:'), ENT_QUOTES, 'UTF-8') ?></strong><br>
+                        <?= htmlspecialchars(t('Имя:'), ENT_QUOTES, 'UTF-8') ?> <strong><?= htmlspecialchars((string) $partnerData['name']) ?></strong>
+                        (<?= htmlspecialchars((string) ($partnerData['uni'] ?: t('ВУЗ не указан'))) ?>, <?= htmlspecialchars((string) ($partnerData['zone'] ?: t('район не указан'))) ?>)<br>
+                        <?= htmlspecialchars(t('Телефон:'), ENT_QUOTES, 'UTF-8') ?> <strong><?= htmlspecialchars((string) ($partnerData['phone'] ?: t('не указан'))) ?></strong>
                         <?php if (!empty($partnerData['verify_note'])): ?>
-                            <br>Telegram / заметка: <strong><?= htmlspecialchars((string) $partnerData['verify_note']) ?></strong>
+                            <br><?= htmlspecialchars(t('Telegram / заметка:'), ENT_QUOTES, 'UTF-8') ?> <strong><?= htmlspecialchars((string) $partnerData['verify_note']) ?></strong>
                         <?php endif; ?>
 
                         <div class="action-row">
                             <?php if ($chatLinks['whatsapp']): ?>
-                                <a class="btn btn-wa" href="<?= htmlspecialchars($chatLinks['whatsapp']) ?>" target="_blank" rel="noopener">Чат в WhatsApp</a>
+                                <a class="btn btn-wa" href="<?= htmlspecialchars($chatLinks['whatsapp']) ?>" target="_blank" rel="noopener"><?= htmlspecialchars(t('Чат в WhatsApp'), ENT_QUOTES, 'UTF-8') ?></a>
                             <?php endif; ?>
                             <?php if ($chatLinks['telegram']): ?>
-                                <a class="btn btn-tg" href="<?= htmlspecialchars($chatLinks['telegram']) ?>" target="_blank" rel="noopener">Чат в Telegram</a>
+                                <a class="btn btn-tg" href="<?= htmlspecialchars($chatLinks['telegram']) ?>" target="_blank" rel="noopener"><?= htmlspecialchars(t('Чат в Telegram'), ENT_QUOTES, 'UTF-8') ?></a>
                             <?php endif; ?>
                         </div>
 
@@ -338,13 +338,13 @@ $myLots = $myLotsStmt->fetchAll();
                             <form method="POST" class="action-row">
                                 <input type="hidden" name="action" value="confirm_handover">
                                 <input type="hidden" name="lot_id" value="<?= (int) $deal['id'] ?>">
-                                <button type="submit" class="btn btn-dark">Вещь передана / сделка завершена</button>
+                                <button type="submit" class="btn btn-dark"><?= htmlspecialchars(t('Вещь передана / сделка завершена'), ENT_QUOTES, 'UTF-8') ?></button>
                                 <?php if (!empty($chatLinks['primary'])): ?>
-                                    <button type="submit" name="open_chat" value="1" class="btn btn-wa">Подтвердить и перейти в чат →</button>
+                                    <button type="submit" name="open_chat" value="1" class="btn btn-wa"><?= htmlspecialchars(t('Подтвердить и перейти в чат →'), ENT_QUOTES, 'UTF-8') ?></button>
                                 <?php endif; ?>
                             </form>
                         <?php elseif ($alreadyConfirmed && !$isDealDone): ?>
-                            <div style="margin-top:8px; font-size:12px; color:#64748b;">Ты подтвердил передачу вещи — ждём подтверждение второй стороны.</div>
+                            <div style="margin-top:8px; font-size:12px; color:#64748b;"><?= htmlspecialchars(t('Ты подтвердил передачу вещи — ждём подтверждение второй стороны.'), ENT_QUOTES, 'UTF-8') ?></div>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -354,12 +354,12 @@ $myLots = $myLotsStmt->fetchAll();
 
     <!-- 2. МОИ АКТИВНЫЕ СТАВКИ -->
     <h2 class="section-title">
-        Мои активные ставки
+        <?= htmlspecialchars(t('Мои активные ставки'), ENT_QUOTES, 'UTF-8') ?>
         <span class="count-pill"><?= count($activeBids) ?></span>
     </h2>
 
     <?php if (empty($activeBids)): ?>
-        <div class="empty-box">Сейчас у тебя нет ставок в активных аукционах.</div>
+        <div class="empty-box"><?= htmlspecialchars(t('Сейчас у тебя нет ставок в активных аукционах.'), ENT_QUOTES, 'UTF-8') ?></div>
     <?php else: ?>
         <?php foreach ($activeBids as $bidLot): ?>
             <?php $isLeading = ((int) $bidLot['winner_id'] === $userId); ?>
@@ -368,25 +368,25 @@ $myLots = $myLotsStmt->fetchAll();
                     <?php if (!empty($bidLot['cover_image'])): ?>
                         <img src="<?= htmlspecialchars($bidLot['cover_image']) ?>" alt="">
                     <?php else: ?>
-                        <span>Без фото</span>
+                        <span><?= htmlspecialchars(t('Без фото'), ENT_QUOTES, 'UTF-8') ?></span>
                     <?php endif; ?>
                 </div>
                 <div class="body">
                     <div style="margin-bottom:6px;">
                         <?php if ($isLeading): ?>
-                            <span class="badge badge-lead">Ты лидируешь</span>
+                            <span class="badge badge-lead"><?= htmlspecialchars(t('Ты лидируешь'), ENT_QUOTES, 'UTF-8') ?></span>
                         <?php else: ?>
-                            <span class="badge badge-outbid">Ставка перебита</span>
+                            <span class="badge badge-outbid"><?= htmlspecialchars(t('Ставка перебита'), ENT_QUOTES, 'UTF-8') ?></span>
                         <?php endif; ?>
                     </div>
                     <h3><?= htmlspecialchars($bidLot['title']) ?></h3>
                     <div class="meta">
-                        Твоя ставка: <strong><?= number_format((float) $bidLot['my_max_bid'], 0, '.', ' ') ?> сом</strong> ·
-                        Текущая цена: <strong><?= number_format((float) $bidLot['current_price'], 0, '.', ' ') ?> сом</strong><br>
-                        До конца: <strong><?= htmlspecialchars($bidLot['ends_at']) ?></strong> · Локация: <?= htmlspecialchars($bidLot['campus_zone']) ?>
+                        <?= htmlspecialchars(t('Твоя ставка:'), ENT_QUOTES, 'UTF-8') ?> <strong><?= number_format((float) $bidLot['my_max_bid'], 0, '.', ' ') ?> <?= htmlspecialchars(t('сом'), ENT_QUOTES, 'UTF-8') ?></strong> ·
+                        <?= htmlspecialchars(t('Текущая цена:'), ENT_QUOTES, 'UTF-8') ?> <strong><?= number_format((float) $bidLot['current_price'], 0, '.', ' ') ?> <?= htmlspecialchars(t('сом'), ENT_QUOTES, 'UTF-8') ?></strong><br>
+                        <?= htmlspecialchars(t('До конца:'), ENT_QUOTES, 'UTF-8') ?> <strong><?= htmlspecialchars($bidLot['ends_at']) ?></strong> · <?= htmlspecialchars(t('Локация:'), ENT_QUOTES, 'UTF-8') ?> <?= htmlspecialchars($bidLot['campus_zone']) ?>
                     </div>
                     <a class="btn" href="lot.php?id=<?= (int) $bidLot['id'] ?>">
-                        <?= $isLeading ? 'Открыть лот' : 'Перебить ставку' ?>
+                        <?= htmlspecialchars(t($isLeading ? 'Открыть лот' : 'Перебить ставку'), ENT_QUOTES, 'UTF-8') ?>
                     </a>
                 </div>
             </div>
@@ -395,19 +395,19 @@ $myLots = $myLotsStmt->fetchAll();
 
     <!-- 3. МОИ ВЫСТАВЛЕННЫЕ ЛОТЫ -->
     <h2 class="section-title">
-        Мои выставленные лоты
+        <?= htmlspecialchars(t('Мои выставленные лоты'), ENT_QUOTES, 'UTF-8') ?>
         <span class="count-pill"><?= count($myLots) ?></span>
     </h2>
 
     <?php if (empty($myLots)): ?>
-        <div class="empty-box">Ты ещё не выставлял ни одного лота.</div>
+        <div class="empty-box"><?= htmlspecialchars(t('Ты ещё не выставлял ни одного лота.'), ENT_QUOTES, 'UTF-8') ?></div>
     <?php else: ?>
         <?php foreach ($myLots as $myLot): ?>
             <?php
                 $statusLabel = match ($myLot['status']) {
-                    'active'   => ['Идёт торг', 'badge-role'],
-                    'finished' => ['Продан', 'badge-lead'],
-                    default    => ['Завершён без ставок', 'badge-muted'],
+                    'active'   => [t('Идёт торг'), 'badge-role'],
+                    'finished' => [t('Продан'), 'badge-lead'],
+                    default    => [t('Завершён без ставок'), 'badge-muted'],
                 };
             ?>
             <div class="card">
@@ -415,7 +415,7 @@ $myLots = $myLotsStmt->fetchAll();
                     <?php if (!empty($myLot['cover_image'])): ?>
                         <img src="<?= htmlspecialchars($myLot['cover_image']) ?>" alt="">
                     <?php else: ?>
-                        <span>Без фото</span>
+                        <span><?= htmlspecialchars(t('Без фото'), ENT_QUOTES, 'UTF-8') ?></span>
                     <?php endif; ?>
                 </div>
                 <div class="body">
@@ -424,17 +424,18 @@ $myLots = $myLotsStmt->fetchAll();
                     </div>
                     <h3><?= htmlspecialchars($myLot['title']) ?></h3>
                     <div class="meta">
-                        Цена: <strong><?= number_format((float) $myLot['current_price'], 0, '.', ' ') ?> сом</strong> ·
-                        Ставок: <strong><?= (int) $myLot['bids_count'] ?></strong>
+                        <?= htmlspecialchars(t('Цена:'), ENT_QUOTES, 'UTF-8') ?> <strong><?= number_format((float) $myLot['current_price'], 0, '.', ' ') ?> <?= htmlspecialchars(t('сом'), ENT_QUOTES, 'UTF-8') ?></strong> ·
+                        <?= htmlspecialchars(t('Ставок:'), ENT_QUOTES, 'UTF-8') ?> <strong><?= (int) $myLot['bids_count'] ?></strong>
                         <?php if (!empty($myLot['winner_name'])): ?>
-                            · Лидер/покупатель: <strong><?= htmlspecialchars($myLot['winner_name']) ?></strong>
+                            · <?= htmlspecialchars(t('Лидер/покупатель:'), ENT_QUOTES, 'UTF-8') ?> <strong><?= htmlspecialchars($myLot['winner_name']) ?></strong>
                         <?php endif; ?>
-                        <br>Окончание: <strong><?= htmlspecialchars($myLot['ends_at']) ?></strong>
+                        <br><?= htmlspecialchars(t('Окончание:'), ENT_QUOTES, 'UTF-8') ?> <strong><?= htmlspecialchars($myLot['ends_at']) ?></strong>
                     </div>
-                    <a class="btn btn-sec" href="lot.php?id=<?= (int) $myLot['id'] ?>">Перейти к лоту</a>
+                    <a class="btn btn-sec" href="lot.php?id=<?= (int) $myLot['id'] ?>"><?= htmlspecialchars(t('Перейти к лоту'), ENT_QUOTES, 'UTF-8') ?></a>
                 </div>
             </div>
         <?php endforeach; ?>
     <?php endif; ?>
+    <?php require __DIR__ . '/../src/views/footer.php'; ?>
 </body>
 </html>
