@@ -24,8 +24,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $phone = trim($_POST['phone'] ?? '');
         $verifyNote = trim($_POST['verify_note'] ?? '');
 
-        $cleanPhone = preg_replace('/[\s\-\(\)]+/', '', $phone);
-        $validPhone = (bool) preg_match('/^(\+996\d{9}|0\d{9})$/', $cleanPhone);
+        $cleanPhone = normalizePhone($phone);
+        $validPhone = isValidPhone($phone);
 
         if (mb_strlen($fullName) < 2 || $university === '' || $campusZone === '') {
             $error = t('Заполни имя, ВУЗ и кампус/район передачи вещей.');
@@ -107,9 +107,7 @@ $showForm = !$profileDone || $isEditing;
     <link rel="stylesheet" href="assets.css">
 </head>
 <body>
-    <div class="top-nav">
-        <a href="index.php">← <?= htmlspecialchars(t('На главную'), ENT_QUOTES, 'UTF-8') ?></a>
-    </div>
+    <?php require __DIR__ . '/../src/views/back_nav.php'; ?>
 
     <h1><?= htmlspecialchars(t('Профиль участника'), ENT_QUOTES, 'UTF-8') ?></h1>
 

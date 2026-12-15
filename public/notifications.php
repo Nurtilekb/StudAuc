@@ -56,7 +56,7 @@ $unreadCount = (int) $unreadStmt->fetchColumn();
 </head>
 <body>
     <div class="top-nav">
-        <a href="index.php">← <?= htmlspecialchars(t('На главную'), ENT_QUOTES, 'UTF-8') ?></a>
+        <a href="index.php">← <?= h(t('На главную')) ?></a>
         <?php if ($unreadCount > 0): ?>
             <form method="POST">
                 <?= csrfField() ?>

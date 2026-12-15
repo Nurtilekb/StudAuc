@@ -80,7 +80,7 @@ $statusLabel = $statusLabels[$status] ?? $statusLabels['not_submitted'];
 </head>
 <body>
     <div class="top-nav">
-        <a href="index.php">← <?= htmlspecialchars(t('На главную'), ENT_QUOTES, 'UTF-8') ?></a>
+        <a href="index.php">← <?= h(t('На главную')) ?></a>
         <a class="btn btn-sec" href="logout.php"><?= htmlspecialchars(t('Выйти'), ENT_QUOTES, 'UTF-8') ?></a>
     </div>
 
