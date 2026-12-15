@@ -28,22 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $durationHours = (int) ($_POST['duration_hours'] ?? 24);
 
     // Собираем массив загруженных файлов
-    $uploadedPhotos = [];
-    if (!empty($_FILES['photos']['name'][0])) {
-        $count = count($_FILES['photos']['name']);
-        for ($i = 0; $i < $count; $i++) {
-            if ($_FILES['photos']['error'][$i] === UPLOAD_ERR_NO_FILE) {
-                continue;
-            }
-            $uploadedPhotos[] = [
-                'name'     => $_FILES['photos']['name'][$i],
-                'type'     => $_FILES['photos']['type'][$i],
-                'tmp_name' => $_FILES['photos']['tmp_name'][$i],
-                'error'    => $_FILES['photos']['error'][$i],
-                'size'     => $_FILES['photos']['size'][$i],
-            ];
-        }
-    }
+    $uploadedPhotos = normalizeUploadedFiles('photos');
 
     if ($title === '' || $startPrice < 10 || $minStep < 10) {
         $error = 'Заполни название и укажи корректные цены (от 10 сом).';
@@ -142,14 +127,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <input type="text" name="campus_zone" value="<?= htmlspecialchars($_POST['campus_zone'] ?? ($authUser['campus_zone'] ?: 'Политех')) ?>" placeholder="<?= htmlspecialchars(t('Район / кампус'), ENT_QUOTES, 'UTF-8') ?>" required>
         <select name="category" aria-label="<?= htmlspecialchars(t('Категория'), ENT_QUOTES, 'UTF-8') ?>">
             <?php
-            $categories = [
-                'electronics' => t('Электроника'),
-                'books' => t('Книги'),
-                'furniture' => t('Мебель'),
-                'clothing' => t('Одежда'),
-                'sports' => t('Спорт'),
-                'other' => t('Другое'),
-            ];
+            $categories = categoryLabels();
             $selectedCategory = $_POST['category'] ?? 'other';
             foreach ($categories as $categoryValue => $categoryLabel):
             ?>
