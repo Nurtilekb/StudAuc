@@ -15,14 +15,7 @@ if ($canUseClientFeatures && ($authUser['role'] ?? 'client') === 'client') {
     $unreadNotifications = (int) $unreadStmt->fetchColumn();
 }
 
-$categoryLabels = [
-    'electronics' => t('Электроника'),
-    'books' => t('Книги'),
-    'furniture' => t('Мебель'),
-    'clothing' => t('Одежда'),
-    'sports' => t('Спорт'),
-    'other' => t('Другое'),
-];
+$categoryLabels = categoryLabels();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'toggle_favorite') {
     csrfRequire();
@@ -321,7 +314,7 @@ $lots = $stmt->fetchAll();
                     <span class="card-countdown" data-ends-at="<?= new DateTimeImmutable($lot['ends_at'])->getTimestamp() * 1000 ?>"></span>
                 </div>
                 <div class="lot-footer">
-                    <div class="price"><?= number_format((float) $lot['current_price'], 0, '.', ' ') ?> <?= htmlspecialchars(t('сом'), ENT_QUOTES, 'UTF-8') ?></div>
+                    <div class="price"><?= h(formatMoney((float) $lot['current_price'])) ?> <?= h(t('сом')) ?></div>
                     <a class="btn" href="lot.php?id=<?= (int) $lot['id'] ?>"><?= htmlspecialchars(t('Открыть лот'), ENT_QUOTES, 'UTF-8') ?></a>
                 </div>
             </div>
