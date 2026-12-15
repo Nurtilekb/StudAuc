@@ -105,7 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <link rel="stylesheet" href="assets.css">
 </head>
 <body>
-    <p><a href="index.php">← <?= htmlspecialchars(t('На главную'), ENT_QUOTES, 'UTF-8') ?></a></p>
+    <?php require __DIR__ . '/../src/views/back_nav.php'; ?>
     <h1><?= htmlspecialchars(t('Регистрация студента'), ENT_QUOTES, 'UTF-8') ?></h1>
     <div class="warn">
         <strong><?= htmlspecialchars(t('Регистрация здесь создаёт клиентский аккаунт.'), ENT_QUOTES, 'UTF-8') ?></strong>

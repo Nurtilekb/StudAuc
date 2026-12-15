@@ -68,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'email
         <link rel="stylesheet" href="assets.css">
 </head>
 <body>
-    <p><a href="index.php">← <?= htmlspecialchars(t('На главную'), ENT_QUOTES, 'UTF-8') ?></a></p>
+    <?php require __DIR__ . '/../src/views/back_nav.php'; ?>
     <h1><?= htmlspecialchars(t('Вход в аккаунт'), ENT_QUOTES, 'UTF-8') ?></h1>
     <p><?= htmlspecialchars(t('Войди как клиент или администратор. Тип аккаунта проверяется по данным учётной записи.'), ENT_QUOTES, 'UTF-8') ?></p>
 
