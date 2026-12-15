@@ -286,7 +286,7 @@ if ($deal && $authUserId > 0) {
             <div class="lot-price-panel">
                 <div>
                     <span class="lot-price-label"><?= htmlspecialchars(t('Текущая цена'), ENT_QUOTES, 'UTF-8') ?></span>
-                    <strong class="lot-price"><?= number_format((float) $lot['current_price'], 0, '.', ' ') ?> <?= htmlspecialchars(t('сом'), ENT_QUOTES, 'UTF-8') ?></strong>
+                    <strong class="lot-price"><?= h(formatMoney((float) $lot['current_price'])) ?> <?= h(t('сом')) ?></strong>
                 </div>
                 <span class="step-label"><?= htmlspecialchars(t('Шаг от'), ENT_QUOTES, 'UTF-8') ?> <?= (float) $lot['min_step'] ?> <?= htmlspecialchars(t('сом'), ENT_QUOTES, 'UTF-8') ?></span>
             </div>
